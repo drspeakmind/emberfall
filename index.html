@@ -511,24 +511,62 @@ const KNIGHT = makeSprite([
   p:"#a44aff",
 });
 
-/* The phoenix itself — summoned during the limit break. Faces right. */
+/* The phoenix itself — summoned during the limit break. Faces right.
+   Swept flame-spike wings, white-hot core, hooked beak, talons. */
 const PHOENIX = makeSprite([
-"..........oo........",
-"........oOOOo.......",
-"..o....oOFFFOo......",
-"..Oo..oOFFFFFOo.....",
-"...OooOFFkFFFFO.....",
-"...oOOFFFFFFFFOOG...",
-"..oOFFFFFFFFFFOoo...",
-".oOFFFFFFFFFOo......",
-"..oOOFFFFFOo........",
-"....oOFFOo..........",
-".....oOOo...........",
-"......oo............",
+"........o......o........................",
+"........fo.....fO.......o...............",
+".......ofO.....oOF......oO.....o........",
+".......ofOF....oOFF....oOF.....oO.......",
+"......oofOF....oOFF....oOFF....oOF......",
+"......ofOFF...ooOFFF..ooOFF...ooOF......",
+".....oofOFF...oOFFFF..oOFFF...oOFF......",
+".....ofOFFF..ooOFFFF.ooOFFFF.ooOFF......",
+"....oofOFFFFooOFFFFFFoOFFFFFooOFFFF.....",
+"....ofOFFFFOOFFFFFFFFFFFFFFFOOFFFFFo....",
+"...oofOFFFOFFFFFFFFFFFFFFFFFFFFFOOOoo...",
+"..oofOFFFFFFFFWWWWWWWWFFFFFFFFkkFFOOo...",
+".oofOFFFFFFFWWWWWWWWWWWWFFFFFFkkFFFOGGg.",
+"oofOFFFFFFFWWWWWWWWWWWWWWFFFFFFFFFOOGGGg",
+".ofOFFFFFFFFWWWWWWWWWWWWFFFFFFFFOOOGGg..",
+"..ofOFFFFFFFFWWWWWWWWWWFFFFFFFOOOOGg....",
+"...ofOFFFFFFFFFFFFFFFFFFFFOOOOOOoo......",
+"....ofOFFFF..ooOFFFF..oOFFFF.GG.GG......",
+".....ofOFF...ofOFFF...oOFFF..G...G......",
+"......ofOF....ofOF.....oOF..............",
+".......ofO.....ofO......oO..............",
+"........of......of.......o..............",
 ],{
-  o:"#ff6a10", O:"#ffae34", F:"#ffd75a",
-  k:"#301010", G:"#f4d36e",
+  f:"#e83010", o:"#ff6a10", O:"#ffae34", F:"#ffd75a",
+  W:"#fff4c0", k:"#1a0a06", G:"#f4d36e",
 });
+
+/* Fiery wings behind Tristan while the Phoenix Blessing holds.
+   Drawn fresh each frame into a low-res buffer so the feathers
+   flicker and sway, then scaled up pixelated to match the art. */
+const WING_BUF = document.createElement("canvas");
+WING_BUF.width = 130; WING_BUF.height = 60;
+const wg = WING_BUF.getContext("2d");
+function renderWings(t){
+  wg.clearRect(0,0,130,60);
+  const ox = 65, oy = 56;
+  for(let side=-1; side<=1; side+=2){
+    for(let i=0;i<6;i++){
+      const fr = i/5;
+      const flick = Math.sin(t/6 + i*1.9 + (side+1)*2) * 3;
+      const len = 22 + fr*34 + flick;
+      const a = 0.18 + fr*1.05;
+      const tx = ox + side*Math.cos(a)*len;
+      const ty = oy - Math.sin(a)*len;
+      const mx = ox + side*(Math.cos(a)*len*.45 + 8);
+      const my = oy - Math.sin(a)*len*.45 + 3;
+      [["#ff3a10",4.2],["#ff8c1e",2.6],["#ffd75a",1.2]].forEach(([col,wd])=>{
+        wg.strokeStyle = col; wg.lineWidth = wd; wg.lineCap = "round";
+        wg.beginPath(); wg.moveTo(ox,oy); wg.quadraticCurveTo(mx,my,tx,ty); wg.stroke();
+      });
+    }
+  }
+}
 
 const MAGE_SCALE = 5, KNIGHT_SCALE = 6;
 const mageDraw   = { x:200, baseX:200, flash:0, dead:false };
@@ -642,6 +680,31 @@ function render(){
   drawBackdrop();
   if(phase === "intro") drawIntroDoor();
 
+  // blazing phoenix wings behind Tristan while the blessing holds
+  if(player && player.autoLife && phase !== "intro" && !mageDraw.dead){
+    const wx = mageDraw.x, rootY = GROUND - 118 + Math.sin(tick/22)*3;
+    const glow = cx.createRadialGradient(wx, rootY-40, 15, wx, rootY-40, 190);
+    glow.addColorStop(0, `rgba(255,120,20,${.20+.08*Math.sin(tick/7)})`);
+    glow.addColorStop(1, "rgba(255,60,10,0)");
+    cx.fillStyle = glow;
+    cx.fillRect(wx-200, rootY-230, 400, 290);
+    renderWings(tick);
+    cx.save();
+    cx.imageSmoothingEnabled = false;
+    cx.globalAlpha = .82 + .18*Math.sin(tick/9);
+    cx.drawImage(WING_BUF, wx - 65*4, rootY - 56*4, 130*4, 60*4);
+    cx.restore();
+    // embers drifting off the feathers
+    if(tick % 2 === 0){
+      particles.push({
+        x: wx + rnd(-170,170), y: rootY - rnd(20,150),
+        vx: (Math.random()-.5)*1.2, vy: -1 - Math.random()*1.5,
+        life: rnd(14,30), size: rnd(2,4),
+        color: ["#ff8c1e","#ffd75a","#ff3a10"][rnd(0,2)],
+      });
+    }
+  }
+
   drawSprite(MAGE, mageDraw, MAGE_SCALE, false);
   if(phase !== "intro") drawSprite(KNIGHT, knightDraw, KNIGHT_SCALE, true);
 
@@ -668,25 +731,25 @@ function render(){
 
   // the phoenix in flight
   if(phoenix.active){
-    for(let i=0;i<3;i++){
+    for(let i=0;i<6;i++){
       particles.push({
-        x: phoenix.x - phoenix.dir*35 + rnd(-10,10),
-        y: phoenix.y + rnd(-14,14),
-        vx: -phoenix.dir*rnd(1,3), vy: (Math.random()-.5)*2,
-        life: rnd(12,26), size: rnd(2,5),
-        color: ["#ff7a18","#ffd24a","#ff3a10"][rnd(0,2)],
+        x: phoenix.x - phoenix.dir*rnd(40,110) + rnd(-12,12),
+        y: phoenix.y + rnd(-26,26),
+        vx: -phoenix.dir*rnd(1,4), vy: (Math.random()-.5)*2.5,
+        life: rnd(14,32), size: rnd(3,7),
+        color: ["#ff7a18","#ffd24a","#ff3a10","#e83010"][rnd(0,3)],
       });
     }
-    const pg = cx.createRadialGradient(phoenix.x, phoenix.y, 5, phoenix.x, phoenix.y, 80);
-    pg.addColorStop(0, "rgba(255,170,50,.35)");
+    const pg = cx.createRadialGradient(phoenix.x, phoenix.y, 10, phoenix.x, phoenix.y, 150);
+    pg.addColorStop(0, "rgba(255,170,50,.4)");
     pg.addColorStop(1, "rgba(255,80,10,0)");
     cx.fillStyle = pg;
-    cx.fillRect(phoenix.x-85, phoenix.y-85, 170, 170);
+    cx.fillRect(phoenix.x-155, phoenix.y-155, 310, 310);
     cx.save();
     cx.translate(phoenix.x, phoenix.y);
     if(phoenix.dir < 0) cx.scale(-1,1);
     cx.imageSmoothingEnabled = false;
-    cx.drawImage(PHOENIX, -50, -30, 100, 60);
+    cx.drawImage(PHOENIX, -140, -77, 280, 154);
     cx.restore();
   }
 
