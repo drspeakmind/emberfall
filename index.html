@@ -708,6 +708,25 @@ function render(){
   drawSprite(MAGE, mageDraw, MAGE_SCALE, false);
   if(phase !== "intro") drawSprite(KNIGHT, knightDraw, KNIGHT_SCALE, true);
 
+  // void-orb barrier circling Death's Knight
+  if(phase === "battle" && boss && boss.orbs > 0 && !knightDraw.dead){
+    for(let i=0;i<boss.orbs;i++){
+      const ang = tick/40 + i * (Math.PI*2/4);
+      const ox = knightDraw.x + Math.cos(ang)*135;
+      const oy = GROUND-140 + Math.sin(ang)*42;
+      const og = cx.createRadialGradient(ox, oy, 2, ox, oy, 22);
+      og.addColorStop(0, "rgba(224,176,255,.9)");
+      og.addColorStop(.5, "rgba(200,74,255,.45)");
+      og.addColorStop(1, "rgba(126,34,206,0)");
+      cx.fillStyle = og;
+      cx.fillRect(ox-24, oy-24, 48, 48);
+      cx.fillStyle = "#c84aff";
+      cx.fillRect(ox-5, oy-5, 10, 10);
+      cx.fillStyle = "#f0e0ff";
+      cx.fillRect(ox-2, oy-2, 4, 4);
+    }
+  }
+
   // flame vortex around Tristan (limit break)
   if(aura.active){
     for(let i=0;i<4;i++){
@@ -841,6 +860,7 @@ const player = {
   limit:30,            // head start so the demo shows the gauge working
   ward:0,              // turns of Blazing Ward (-50% dmg taken)
   curse:0,             // turns of Curse of Despair (-30% dmg dealt)
+  silence:0,           // turns of Silence (no spells — steel only)
   autoLife:false,
 };
 const boss = {
@@ -849,31 +869,32 @@ const boss = {
   charge:0,            // turns of Infernal Charge (+50% dmg dealt)
   ward:0,              // turns of Umbral Ward (-40% dmg taken)
   burn:0, burnTurns:0, // Ignite DoT
+  orbs:0,              // void-orb barrier: each orb swallows one hit whole
   oblivionCD:0,
 };
 let busy = true; // locked until battle starts
 
-/* ----- Tristan's ten abilities ----- */
+/* ----- Tristan's ten abilities (spell:true = blocked by Silence) ----- */
 const ABILITIES = [
-  {name:"Fire",          mp:8,  desc:"480–680 fire dmg",
+  {name:"Fire",          mp:8,  spell:true,  desc:"480–680 fire dmg",
     act: async()=> castFire("Fire", rnd(480,680), 10)},
-  {name:"Fira",          mp:22, desc:"1000–1350 fire dmg",
+  {name:"Fira",          mp:22, spell:true,  desc:"1000–1350 fire dmg",
     act: async()=> castFire("Fira", rnd(1000,1350), 16)},
-  {name:"Firaga",        mp:48, desc:"1900–2450 fire dmg",
+  {name:"Firaga",        mp:48, spell:true,  desc:"1900–2450 fire dmg",
     act: async()=> castFire("Firaga", rnd(1900,2450), 26)},
-  {name:"Flare",         mp:90, desc:"3200–3950 fire dmg",
+  {name:"Flare",         mp:90, spell:true,  desc:"3200–3950 fire dmg",
     act: async()=> castFire("Flare", rnd(3200,3950), 40, true)},
-  {name:"Ember Blade",   mp:0,  desc:"750–1050 dmg, melee",
+  {name:"Ember Blade",   mp:0,  spell:false, desc:"750–1050 dmg, melee",
     act: async()=> emberBlade()},
-  {name:"Ignite",        mp:30, desc:"Burn: 450 dmg / 4 turns",
+  {name:"Ignite",        mp:30, spell:true,  desc:"Burn: 450 dmg / 4 turns",
     act: async()=> ignite()},
-  {name:"Cinder Storm",  mp:64, desc:"4 hits × 380–560",
+  {name:"Cinder Storm",  mp:64, spell:true,  desc:"4 hits × 380–560",
     act: async()=> cinderStorm()},
-  {name:"Healing Flame", mp:40, desc:"Restore 1800–2400 HP",
+  {name:"Healing Flame", mp:40, spell:true,  desc:"Restore 1800–2400 HP",
     act: async()=> healingFlame()},
-  {name:"Blazing Ward",  mp:36, desc:"−50% dmg taken, 3 turns",
+  {name:"Blazing Ward",  mp:36, spell:true,  desc:"−50% dmg taken, 3 turns",
     act: async()=> blazingWard()},
-  {name:"Soul Ember",    mp:0,  desc:"Restore 140–200 MP",
+  {name:"Soul Ember",    mp:0,  spell:false, desc:"Restore 140–200 MP",
     act: async()=> soulEmber()},
 ];
 
@@ -931,12 +952,14 @@ function refresh(){
   if(player.autoLife) badge("PHOENIX BLESSING ♦ auto-life", "gold");
   if(player.ward>0)   badge(`BLAZING WARD ${player.ward}`, "good");
   if(player.curse>0)  badge(`CURSED ${player.curse}`, "bad");
+  if(player.silence>0)badge(`SILENCED ${player.silence} ♦ no spells`, "bad");
   if(boss.charge>0)   badge(`FOE: CHARGED ${boss.charge}`, "bad");
   if(boss.ward>0)     badge(`FOE: UMBRAL WARD ${boss.ward}`, "bad");
+  if(boss.orbs>0)     badge(`FOE: BARRIER ♦ ${boss.orbs} ORB${boss.orbs>1?"S":""}`, "bad");
   if(boss.burnTurns>0)badge(`FOE: BURNING ${boss.burnTurns}`, "good");
 
   [...ui.abilities.querySelectorAll(".ab:not(#limit-btn)")].forEach((btn,i)=>{
-    btn.disabled = busy || player.mp < ABILITIES[i].mp;
+    btn.disabled = busy || player.mp < ABILITIES[i].mp || (player.silence>0 && ABILITIES[i].spell);
   });
   const lb = document.getElementById("limit-btn");
   if(lb){
@@ -975,6 +998,21 @@ function gainLimit(n){
 }
 
 async function dealToBoss(amount, opts={}){
+  // void-orb barrier: each orb swallows one entire hit (the phoenix ignores it)
+  if(boss.orbs > 0 && !opts.limitStrike){
+    boss.orbs--;
+    knightDraw.flash = 8; knightDraw.flashColor = "#7e22ce";
+    burst(knightDraw.x + rnd(-60,60), GROUND-150, 18, {colors:["#c84aff","#7e22ce","#e0b0ff"]});
+    popup("NULLIFIED", "#c84aff", "boss");
+    tone(880,.15,"triangle",.06,-300);
+    if(boss.orbs > 0){
+      log(`A void-orb swallows the blow and shatters — <b>${boss.orbs} orb${boss.orbs>1?"s":""} remain</b>.`, "foe");
+    } else {
+      log(`The last void-orb shatters — <b>Death's Knight is exposed!</b>`, "you");
+    }
+    refresh();
+    return 0;
+  }
   let dmg = amount;
   if(player.curse > 0) dmg = Math.floor(dmg * 0.7);
   if(boss.ward > 0 && !opts.pierce) dmg = Math.floor(dmg * 0.6);
@@ -1136,7 +1174,7 @@ async function phoenixInferno(){
   for(let i=0;i<3;i++){
     await flyTo(120, 60 + i*30, 480);                    // wheel back over Tristan
     await flyTo(knightDraw.x, GROUND-180, 380);          // dive!
-    await dealToBoss(3333, {big:true, pierce:true, particles:34, popColor:"#ff5a2a",
+    await dealToBoss(3333, {big:true, pierce:true, limitStrike:true, particles:34, popColor:"#ff5a2a",
                             colors:["#ff7a18","#ffd24a","#fff2c0"]});
     await flyTo(W-30, 110, 350);                         // rip through and out
   }
@@ -1214,6 +1252,21 @@ const BOSS_MOVES = [
         await sleep(250);
         if(player.hp<=0 && !player.autoLife) break;
       } }},
+  { name:"Silence", weight:9, cond:()=>player.silence===0,
+    act: async()=>{ log(`Death's Knight crushes a rune of quiet in his gauntlet — <b>SILENCE!</b> Tristan's voice is stolen for 3 turns: no spells, only steel.`, "foe");
+      player.silence = 3;
+      mageDraw.flash = 10; mageDraw.flashColor = "#8890b0";
+      burst(mageDraw.x, GROUND-120, 16, {colors:["#8890b0","#aab4d0","#3a3a5c"]});
+      popup("SILENCED", "#aab4d0", "player");
+      tone(220,.5,"sine",.07,-160);
+      await sleep(500); refresh(); }},
+  { name:"Void Barrier", weight:9, cond:()=>boss.orbs===0,
+    act: async()=>{ log(`Four <b>void-orbs</b> ignite in orbit around Death's Knight — each will swallow one blow whole, however mighty.`, "foe");
+      boss.orbs = 4;
+      knightDraw.flash = 10; knightDraw.flashColor = "#c84aff";
+      burst(knightDraw.x, GROUND-150, 26, {colors:["#c84aff","#7e22ce","#e0b0ff"]});
+      tone(440,.4,"triangle",.06,300);
+      await sleep(500); refresh(); }},
   { name:"Oblivion's Edge", weight:0, // chosen by special logic below
     act: async()=>{ log(`The knight's blade splits the dark itself — <b>OBLIVION'S EDGE!</b>`, "foe");
       flashScreen = {color:"#1a0030", alpha:.85};
@@ -1226,7 +1279,7 @@ const BOSS_MOVES = [
 
 function pickBossMove(){
   if(boss.hp < boss.hpMax*.3 && boss.oblivionCD === 0 && Math.random() < .45){
-    return BOSS_MOVES[9];
+    return BOSS_MOVES.find(m => m.name === "Oblivion's Edge");
   }
   const pool = BOSS_MOVES.filter(m => m.weight > 0 && (!m.cond || m.cond()));
   const total = pool.reduce((s,m)=>s+m.weight,0);
@@ -1241,6 +1294,7 @@ let turnNo = 0;
 async function playerTurn(ability){
   if(busy) return;
   if(!ability.limit && player.mp < ability.mp) return;
+  if(!ability.limit && player.silence > 0 && ability.spell) return;
   busy = true; refresh();
   setBanner("RESOLVING…", false);
   turnNo++;
@@ -1283,6 +1337,10 @@ async function playerTurn(ability){
 
   if(player.ward>0) player.ward--;
   if(player.curse>0) player.curse--;
+  if(player.silence>0){
+    player.silence--;
+    if(player.silence===0) log(`The rune of quiet crumbles — <b>Tristan's voice returns!</b>`, "heal");
+  }
   if(boss.charge>0) boss.charge--;
   if(boss.ward>0) boss.ward--;
   if(boss.oblivionCD>0) boss.oblivionCD--;
@@ -1340,8 +1398,8 @@ async function defeat(){
 
 ui.overlayBtn.onclick = ()=>{
   ui.overlay.style.display = "none";
-  Object.assign(player, {hp:9999, mp:999, limit:30, ward:0, curse:0, autoLife:false});
-  Object.assign(boss, {hp:boss.hpMax, charge:0, ward:0, burn:0, burnTurns:0, oblivionCD:0});
+  Object.assign(player, {hp:9999, mp:999, limit:30, ward:0, curse:0, silence:0, autoLife:false});
+  Object.assign(boss, {hp:boss.hpMax, charge:0, ward:0, burn:0, burnTurns:0, orbs:0, oblivionCD:0});
   mageDraw.dead = false; knightDraw.dead = false;
   mageDraw.x = mageDraw.baseX; knightDraw.x = knightDraw.baseX;
   particles = [];
