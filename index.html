@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Emberfall — Final Steps</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,6 +21,7 @@
     --font-body:"VT323","Courier New",monospace;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;}
   html,body{height:100%;}
   body{
     background:#07070c;
@@ -29,6 +30,8 @@
     display:flex;align-items:center;justify-content:center;
     min-height:100vh;
   }
+  button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+  #dialogue,#scene-wrap{touch-action:manipulation;}
   #game{
     width:min(1000px,98vw);
     user-select:none;
@@ -249,6 +252,44 @@
     70%{transform:translate(-7px,4px);}
     85%{transform:translate(5px,-3px);}
   }
+  /* ---------- phones ---------- */
+  @media (max-width:720px){
+    body{
+      align-items:flex-start;
+      padding:4px 0 max(20px, env(safe-area-inset-bottom));
+    }
+    #game{width:100vw;}
+    #title-bar{font-size:9px;padding:6px 0;}
+    #scene-wrap{border-left:none;border-right:none;border-radius:0;}
+    #turn-banner{font-size:8px;padding:6px 10px;top:6px;}
+    .popup{font-size:24px;}
+    #dialogue{
+      font-size:19px;padding:10px 12px 22px;
+      left:2%;right:2%;
+    }
+    #dialogue .speaker{font-size:10px;}
+    #dialogue .hint{font-size:13px;}
+    #overlay h1{font-size:20px;letter-spacing:2px;}
+    #overlay p{font-size:18px;max-width:88%;}
+    #overlay button{font-size:11px;padding:12px 20px;}
+    /* stack the panels: stats first, then abilities, log last */
+    #battle-ui{
+      grid-template-columns:1fr;
+      gap:6px;
+      padding:0 4px;
+    }
+    #panel-stats{order:1;}
+    #panel-abilities{order:2;}
+    #panel-log{order:3;}
+    #log{height:150px;font-size:18px;}
+    /* finger-sized buttons */
+    #abilities{grid-auto-rows:52px;gap:6px;}
+    .ab .ab-name{font-size:18px;}
+    .ab small{font-size:14px;}
+    .ab .ab-desc{font-size:13px;}
+    #limit-btn{height:54px;font-size:10px;}
+    .bar{height:18px;}
+  }
 </style>
 </head>
 <body>
@@ -260,7 +301,7 @@
     <div id="dialogue">
       <div><span class="speaker" id="dlg-speaker"></span></div>
       <div id="dlg-text"></div>
-      <div class="hint">▼ click / press any key</div>
+      <div class="hint">▼ tap to continue</div>
     </div>
     <div id="overlay">
       <h1 id="overlay-title"></h1>
@@ -270,15 +311,15 @@
   </div>
 
   <div id="battle-ui">
-    <div class="panel">
+    <div class="panel" id="panel-log">
       <div class="section-label">Battle Log</div>
       <div id="log"></div>
     </div>
-    <div class="panel">
+    <div class="panel" id="panel-abilities">
       <div class="section-label">Abilities</div>
       <div id="abilities"></div>
     </div>
-    <div class="panel">
+    <div class="panel" id="panel-stats">
       <div class="section-label">Tristan — Red Mage</div>
       <div class="stat-name"><span>HP</span><span class="val" id="hp-txt"></span></div>
       <div class="bar"><div class="fill" id="hp-fill"></div></div>
