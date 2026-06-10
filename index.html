@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emberfall — Final Steps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ui-bg:#101018;
+    --ui-panel:#1a1a2a;
+    --ui-border:#3c3c5c;
+    --ui-text:#e8e4d8;
+    --hp:#3ecf6e;
+    --mp:#4ea8ff;
+    --limit:#ff8a1e;
+    --accent:#ff5a2a;
+    --font-pixel:"Press Start 2P","Courier New",monospace;
+    --font-body:"VT323","Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:#07070c;
+    color:var(--ui-text);
+    font-family:var(--font-body);
+    display:flex;align-items:center;justify-content:center;
+    min-height:100vh;
+  }
+  #game{
+    width:min(1000px,98vw);
+    user-select:none;
+  }
+  #title-bar{
+    text-align:center;
+    font-family:var(--font-pixel);
+    color:#caa;
+    font-size:13px;
+    padding:8px 0;
+    text-transform:uppercase;
+  }
+  #scene-wrap{
+    position:relative;
+    border:3px solid var(--ui-border);
+    border-radius:4px;
+    overflow:hidden;
+    background:#000;
+  }
+  canvas{
+    display:block;
+    width:100%;
+    image-rendering:pixelated;
+    image-rendering:crisp-edges;
+  }
+  #turn-banner{
+    position:absolute;top:10px;left:50%;transform:translateX(-50%);
+    font-family:var(--font-pixel);
+    font-size:11px;
+    padding:8px 16px;
+    border:2px solid var(--limit);
+    border-radius:4px;
+    background:rgba(10,8,16,.85);
+    color:#ffd9a0;
+    letter-spacing:1px;
+    display:none;
+    white-space:nowrap;
+  }
+  #turn-banner.enemy{border-color:#a02030;color:#ff8a8a;}
+  /* floating damage numbers */
+  .popup{
+    position:absolute;
+    font-family:var(--font-body);
+    font-weight:bold;
+    font-size:34px;
+    text-shadow:2px 2px 0 #000, -1px -1px 0 #000;
+    pointer-events:none;
+    animation:floatUp 1.1s ease-out forwards;
+    white-space:nowrap;
+    transform:translateX(-50%);
+  }
+  @keyframes floatUp{
+    0%{opacity:0;margin-top:0;}
+    15%{opacity:1;}
+    100%{opacity:0;margin-top:-70px;}
+  }
+  /* dialogue (intro) */
+  #dialogue{
+    position:absolute;left:3%;right:3%;bottom:4%;
+    background:rgba(8,8,18,.94);
+    border:2px solid var(--ui-border);
+    border-radius:4px;
+    padding:14px 20px 26px;
+    font-size:24px;
+    line-height:1.3;
+    cursor:pointer;
+    display:none;
+  }
+  #dialogue .speaker{
+    font-family:var(--font-pixel);
+    font-size:12px;
+    color:var(--limit);
+  }
+  #dialogue .hint{
+    position:absolute;right:14px;bottom:6px;
+    font-size:16px;color:#888;
+    animation:blink 1.2s infinite;
+  }
+  @keyframes blink{50%{opacity:.2;}}
+  /* end overlays */
+  #overlay{
+    position:absolute;inset:0;
+    display:none;
+    flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.8);
+    text-align:center;
+  }
+  #overlay h1{
+    font-family:var(--font-pixel);
+    font-size:34px;letter-spacing:4px;margin-bottom:18px;
+  }
+  #overlay p{color:#ccc;margin-bottom:26px;max-width:70%;line-height:1.3;font-size:24px;}
+  #overlay button{
+    font-family:var(--font-pixel);font-size:13px;
+    background:var(--ui-panel);color:var(--ui-text);
+    border:2px solid var(--ui-border);border-radius:4px;
+    padding:14px 28px;cursor:pointer;
+  }
+  #overlay button:hover{border-color:var(--accent);color:var(--accent);}
+  /* battle UI */
+  #battle-ui{
+    display:none;
+    grid-template-columns:1fr 360px 260px;
+    gap:8px;
+    margin-top:8px;
+  }
+  .panel{
+    background:var(--ui-panel);
+    border:2px solid var(--ui-border);
+    border-radius:4px;
+    padding:10px;
+  }
+  #log{
+    height:248px;overflow-y:auto;
+    font-size:20px;line-height:1.25;
+    scrollbar-width:thin;
+  }
+  #log .turn-sep{color:#666;}
+  #log .you{color:#ffb35c;}
+  #log .foe{color:#ff6a6a;}
+  #log .heal{color:#5cdf8a;}
+  #log .sys{color:#9aa;}
+  #abilities{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-auto-rows:42px;
+    gap:5px;
+  }
+  .ab{
+    font-family:var(--font-body);
+    background:#22223a;
+    border:1px solid #44446a;
+    border-radius:3px;
+    color:var(--ui-text);
+    cursor:pointer;
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+    padding:2px 9px;
+    text-align:left;
+    line-height:1.05;
+  }
+  .ab .ab-name{font-size:19px;font-weight:bold;}
+  .ab small{color:#8fb6ff;font-size:15px;}
+  .ab .ab-desc{color:#99a;font-size:14px;}
+  .ab:hover:not(:disabled){border-color:var(--accent);background:#2c2440;}
+  .ab:disabled{opacity:.35;cursor:default;}
+  #limit-btn{
+    grid-column:1 / -1;
+    height:48px;
+    background:linear-gradient(180deg,#3a1c08,#241008);
+    border:2px solid #6a3a14;
+    color:#777;
+    font-family:var(--font-pixel);
+    font-size:11px;
+    align-items:center;text-align:center;justify-content:center;
+  }
+  #limit-btn.ready{
+    color:#ffd9a0;
+    border-color:var(--limit);
+    animation:limitPulse .8s infinite alternate;
+    cursor:pointer;
+  }
+  @keyframes limitPulse{
+    from{box-shadow:0 0 4px 1px rgba(255,138,30,.4);}
+    to{box-shadow:0 0 14px 4px rgba(255,138,30,.9);background:linear-gradient(180deg,#5a2c0c,#36180a);}
+  }
+  /* stat bars */
+  .stat-name{
+    font-family:var(--font-pixel);
+    font-size:9px;margin-bottom:5px;
+    display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .stat-name .val{font-family:var(--font-body);font-size:17px;}
+  .bar{
+    height:16px;background:#0c0c14;border:1px solid #000;border-radius:2px;
+    overflow:hidden;margin-bottom:9px;position:relative;
+  }
+  .bar .fill{height:100%;transition:width .4s ease;}
+  #hp-fill{background:linear-gradient(180deg,#6ee99a,var(--hp));}
+  #hp-fill.low{background:linear-gradient(180deg,#ffd24a,#d9a012);}
+  #hp-fill.crit{background:linear-gradient(180deg,#ff7a6a,#d92a12);}
+  #mp-fill{background:linear-gradient(180deg,#8ec6ff,var(--mp));}
+  #limit-fill{background:linear-gradient(90deg,#a33c08,var(--limit),#ffd24a);}
+  #boss-hp-fill{background:linear-gradient(180deg,#c84aff,#7a1aae);}
+  #statuses{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;}
+  .badge{
+    font-family:var(--font-body);
+    font-size:15px;font-weight:bold;
+    border:1px solid;border-radius:3px;padding:1px 6px;
+  }
+  .badge.good{color:#7ce0a2;border-color:#2e6e46;}
+  .badge.bad{color:#ff8a8a;border-color:#7a2e2e;}
+  .badge.gold{color:#ffd9a0;border-color:#8a5a1e;}
+  #boss-name{
+    font-family:var(--font-pixel);font-size:8px;color:#d9a0ff;
+    margin-bottom:5px;display:flex;justify-content:space-between;align-items:baseline;
+  }
+  #boss-name .val{font-family:var(--font-body);font-size:16px;}
+  .section-label{
+    font-family:var(--font-pixel);
+    font-size:8px;color:#778;margin:2px 0 8px;text-transform:uppercase;
+  }
+  /* screen shake */
+  .shake{animation:shake .35s linear;}
+  @keyframes shake{
+    0%,100%{transform:translate(0,0);}
+    20%{transform:translate(-7px,3px);}
+    40%{transform:translate(6px,-4px);}
+    60%{transform:translate(-5px,2px);}
+    80%{transform:translate(4px,-2px);}
+  }
+  .shake-big{animation:shakeBig .6s linear;}
+  @keyframes shakeBig{
+    0%,100%{transform:translate(0,0);}
+    10%{transform:translate(-12px,6px);}
+    25%{transform:translate(11px,-8px);}
+    40%{transform:translate(-10px,5px);}
+    55%{transform:translate(9px,-6px);}
+    70%{transform:translate(-7px,4px);}
+    85%{transform:translate(5px,-3px);}
+  }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="title-bar">Emberfall — The Final Steps</div>
+  <div id="scene-wrap">
+    <canvas id="scene" width="960" height="420"></canvas>
+    <div id="turn-banner">YOUR TURN</div>
+    <div id="dialogue">
+      <div><span class="speaker" id="dlg-speaker"></span></div>
+      <div id="dlg-text"></div>
+      <div class="hint">▼ click / press any key</div>
+    </div>
+    <div id="overlay">
+      <h1 id="overlay-title"></h1>
+      <p id="overlay-text"></p>
+      <button id="overlay-btn">FIGHT AGAIN</button>
+    </div>
+  </div>
+
+  <div id="battle-ui">
+    <div class="panel">
+      <div class="section-label">Battle Log</div>
+      <div id="log"></div>
+    </div>
+    <div class="panel">
+      <div class="section-label">Abilities</div>
+      <div id="abilities"></div>
+    </div>
+    <div class="panel">
+      <div class="section-label">Tristan — Red Mage</div>
+      <div class="stat-name"><span>HP</span><span class="val" id="hp-txt"></span></div>
+      <div class="bar"><div class="fill" id="hp-fill"></div></div>
+      <div class="stat-name"><span>MP</span><span class="val" id="mp-txt"></span></div>
+      <div class="bar"><div class="fill" id="mp-fill"></div></div>
+      <div class="stat-name"><span>LIMIT</span><span class="val" id="limit-txt"></span></div>
+      <div class="bar"><div class="fill" id="limit-fill"></div></div>
+      <div id="boss-name"><span>DEATH'S KNIGHT</span><span class="val" id="boss-hp-txt"></span></div>
+      <div class="bar"><div class="fill" id="boss-hp-fill"></div></div>
+      <div id="statuses"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   EMBERFALL — demo: the final steps before Death's Knight
+   Fully turn-based: nothing ever acts until you choose.
+   ============================================================ */
+
+const cv = document.getElementById("scene");
+const cx = cv.getContext("2d");
+const W = cv.width, H = cv.height;
+const GROUND = 372;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = (a,b) => Math.floor(a + Math.random()*(b-a+1));
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+/* ---------------- tiny synth SFX ---------------- */
+let AC = null;
+function tone(freq, dur, type="square", vol=0.06, slide=0){
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = freq;
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide), AC.currentTime+dur);
+    g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+const sfx = {
+  cast:   ()=>{ tone(620,.12,"square");  setTimeout(()=>tone(880,.15,"square"),70); },
+  hit:    ()=>{ tone(160,.18,"sawtooth",.08,-100); },
+  bigHit: ()=>{ tone(90,.4,"sawtooth",.1,-60); setTimeout(()=>tone(60,.4,"sawtooth",.09,-30),80); },
+  heal:   ()=>{ [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.22,"triangle",.06),i*90)); },
+  menu:   ()=>{ tone(980,.05,"square",.03); },
+  limit:  ()=>{ [220,330,440,660,880,1320].forEach((f,i)=>setTimeout(()=>tone(f,.3,"square",.05),i*80)); },
+  death:  ()=>{ [440,330,220,110].forEach((f,i)=>setTimeout(()=>tone(f,.4,"triangle",.07),i*200)); },
+  rez:    ()=>{ [392,523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.35,"triangle",.07),i*110)); },
+};
+
+/* ---------------- pixel sprites ---------------- */
+function makeSprite(rows, palette){
+  const w = Math.max(...rows.map(r=>r.length));
+  const c = document.createElement("canvas");
+  c.width = w; c.height = rows.length;
+  const g = c.getContext("2d");
+  rows.forEach((row,y)=>{
+    [...row].forEach((ch,x)=>{
+      if(ch !== "." && palette[ch]){
+        g.fillStyle = palette[ch];
+        g.fillRect(x,y,1,1);
+      }
+    });
+  });
+  return c;
+}
+
+/* Tristan the Red Mage — 32x42, faces right.
+   Wide-brim plumed hat, trimmed crimson coat, flame-tipped staff. */
+const MAGE = makeSprite([
+"..wWW...................kk......",
+"...wWWw................kOOk.....",
+"....wWWw....kkk.......kOFFOk....",
+".....wWww..kRrdk......kOFFOk....",
+"......www.kRrrrdk......kOOk.....",
+".......ww.kRrrrdk.......kk......",
+".........kRrrrrddk......tT......",
+".........kRrrrrddk......tT......",
+"........kRrrrrrrddk.....tT......",
+"...kRrrrrrrrrrrrrrrrddk.tT......",
+"..kRrrrrrrrrrrrrrrrrrddktT......",
+"...kddddddddddddddddddk.tT......",
+".........kssssssk.......tT......",
+".........kskssksk.......tT......",
+".........kssssssk.......tT......",
+".........kSssssSk.......tT......",
+"..........kssssk........tT......",
+"........kwwwwwwwwk......tT......",
+".......kRrwggwrrrdk.....tT......",
+"......kRrrwggwrrrrdk....tT......",
+".....kRrrrwggwrrrrrdk...tT......",
+".....kRrrrwggwrrrrrdkrrstT......",
+".....kRrrrwggwrrrrrdkwsstTs.....",
+".....kRrrrwggwrrrrrdk...tT......",
+".....kRrrrwggwrrrrrdk...tT......",
+".....kRrrrwggwrrrrrdk...tT......",
+".....kggggggGGgggggdk...tT......",
+".....kRrrrwggwrrrrrdk...tT......",
+"....kRrrrrwggwrrrrrrdk..tT......",
+"....kRrrrrwggwrrrrrrdk..tT......",
+"....kRrrrrwk..kwrrrrdk..tT......",
+"....kRrrrrwk..kwrrrrdk..tT......",
+"....kkkkkkkk..kkkkkkkk..tT......",
+".........kbk..kbk.......tT......",
+".........kbk..kbk.......tT......",
+".........kbk..kbk.......tT......",
+".........kbk..kbk.......tT......",
+".........kddk.kddk......tT......",
+".........kdddkkdddk.....tT......",
+".........kkkkkkkkkk.....tT......",
+"........................tT......",
+"........................kk......",
+],{
+  k:"#1a1422",
+  r:"#c1272d", R:"#e8554e", d:"#7e1216",
+  w:"#f2ead2", W:"#fffef4",
+  g:"#d9a73c", G:"#f4d36e",
+  s:"#eebd95", S:"#c98e66",
+  b:"#2c2436",
+  t:"#7a5230", T:"#a06f42",
+  o:"#ff8c1e", O:"#ffd75a", F:"#fff4c0",
+});
+
+/* Death's Knight — 36x46, faces left.
+   Horned helm, burning eyes, spiked pauldrons, rune greatsword, tattered cape. */
+const KNIGHT = makeSprite([
+".........nn.................nn.....",
+"..........nnn.............nnn......",
+"...........nNn...........nNn.......",
+"...kk.......nnkkkkkkkkkkkknn.......",
+"..kSsk.......kaAAAAAAAAAAak........",
+"..kSsak.....kaaAAAAAAAAAAaak.......",
+"..kSsak.....kaaaaaaahhaaaaak.......",
+"..kSpak.....khheEhhhhhEehhhk.......",
+"..kSsak.....khheEhhhhhEehhhk.......",
+"..kSsak.....khhhhhhhhhhhhhhk.......",
+"..kSsak......kaaaaaaaaaaaak........",
+"..kSsak..kk...khhhhhhhhhhk...kk....",
+"..kSpak.kAAkkaaaaaaaaaaaaaakkAAk...",
+"..kSsak.kAAAaaaaaaaaaaaaaaaAAAkcc..",
+"..kSsak.kaAAaahaaaaaaaahaaAAakccc..",
+"..kSsak.kaaAaahaaaeeaaahaaAaakcCc..",
+"..kSpak.kaaaaahaaeEEeaahaaaaakcCc..",
+"..kSsak..kaaakhaaeEEeaahkaaak.cCc..",
+"..kSsak..kaaakhaaaeeaaahkaaak.cCc..",
+"..kSsak...kkk.haaaaaaaah.kkk..cCc..",
+"..kSpak....ka.haaaaaaaah.ak...cCc..",
+"..kSsak....kaahaaaaaaaahaak...cCc..",
+"..kSsak....kaahaaaaaaaahaak...cCc..",
+"..kSsak.....kahhhhhhhhhhak....cCc..",
+"..kSpak.....kaaannNNnnaaak....cCc..",
+"..kSsak.....kaaaaaaaaaaaak....cCc..",
+"..kSsak....khahahahahahahk....cCc..",
+"..kSsak....khahahahahahahk....cCc..",
+"..kSsak...aakhahahahahahk.....cCc..",
+"..kSsakaaaaakkhahahahahk......cCc..",
+"kggGGggggkak..kaaakkaaak......cCc..",
+".kaAAak..kk..kaAak..kaAak.....cCc..",
+".kaccak......kaaak..kaaak.....cCc..",
+".kaccak......khahk..khahk.....cCc..",
+"..kcck.......khahk..khahk.....c.c..",
+"..kGGk.......khahk..khahk.....c.c..",
+"...kk........kaaak..kaaak.....c....",
+".............kaAak..kaAak.....c....",
+".............khahk..khahk.....c....",
+".............khahk..khahk.....c....",
+".............kaaak..kaaak..........",
+"............kaaaak..kaaaak.........",
+"..........kkaaaaak..kaaaaakk.......",
+".........ksaaaaaak..ksaaaaaak......",
+".........kssssssk...kssssssk.......",
+"..........kkkkkk.....kkkkkk........",
+],{
+  k:"#0a0a12",
+  h:"#232336", a:"#3e3e58", A:"#5e5e80",
+  s:"#9aa0b8", S:"#d6dcee",
+  n:"#d8cfc0", N:"#a09484",
+  e:"#ff2020", E:"#ff9040",
+  c:"#4a0e1c", C:"#6e1628",
+  g:"#d9a73c", G:"#f4d36e",
+  p:"#a44aff",
+});
+
+const MAGE_SCALE = 5, KNIGHT_SCALE = 6;
+const mageDraw   = { x:200, baseX:200, flash:0, dead:false };
+const knightDraw = { x:660, baseX:660, flash:0, dead:false };
+
+/* ---------------- particles ---------------- */
+let particles = [];
+function burst(x, y, n, opts={}){
+  for(let i=0;i<n;i++){
+    particles.push({
+      x: x + rnd(-opts.spread||-20, opts.spread||20),
+      y: y + rnd(-opts.spread||-20, opts.spread||20),
+      vx: (Math.random()-.5) * (opts.vx||3),
+      vy: -Math.random() * (opts.vy||4) - 1,
+      life: rnd(20,45),
+      size: rnd(2,opts.size||6),
+      color: (opts.colors||["#ff7a18","#ffd24a","#ff3a10","#ffae34"])[rnd(0,(opts.colors||[1,1,1,1]).length-1)],
+    });
+  }
+}
+let flashScreen = null; // {color, alpha}
+
+/* ---------------- backgrounds ---------------- */
+let phase = "intro"; // intro | battle | done
+let tick = 0;
+
+function drawBackdrop(){
+  const grad = cx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,"#0b0612");
+  grad.addColorStop(.65,"#1c0c14");
+  grad.addColorStop(1,"#2a0e0c");
+  cx.fillStyle = grad;
+  cx.fillRect(0,0,W,H);
+
+  const pulse = .5 + .5*Math.sin(tick/40);
+  cx.fillStyle = `rgba(255,80,20,${0.05+0.05*pulse})`;
+  cx.fillRect(0, H-130, W, 130);
+
+  // pillars
+  for(let i=0;i<6;i++){
+    const px = 40 + i*170;
+    cx.fillStyle = "#14101e";
+    cx.fillRect(px, 40, 34, GROUND-40);
+    cx.fillStyle = "#1d1830";
+    cx.fillRect(px+4, 40, 6, GROUND-40);
+  }
+  // torches
+  for(let i=0;i<6;i++){
+    const px = 57 + i*170;
+    const f = Math.sin(tick/6 + i*2);
+    cx.fillStyle = "#5a3a20"; cx.fillRect(px-2, 120, 4, 16);
+    cx.fillStyle = "#ff7a18"; cx.fillRect(px-4, 108+f*2, 8, 12);
+    cx.fillStyle = "#ffd24a"; cx.fillRect(px-2, 112+f*2, 4, 7);
+    cx.fillStyle = `rgba(255,140,40,${0.12+0.06*f})`;
+    cx.beginPath(); cx.arc(px, 118, 34, 0, 7); cx.fill();
+  }
+  // floor
+  cx.fillStyle = "#241a20";
+  cx.fillRect(0, GROUND, W, H-GROUND);
+  cx.fillStyle = "#2e2228";
+  for(let i=0;i<16;i++) cx.fillRect(i*64 + (i%2?12:0), GROUND, 56, 5);
+  // lava cracks
+  cx.fillStyle = `rgba(255,90,20,${0.5+0.3*pulse})`;
+  [[120,14,46],[350,22,34],[520,30,58],[760,18,40],[880,26,30]].forEach(([px,oy,w])=>{
+    cx.fillRect(px, GROUND+oy, w, 3);
+  });
+}
+
+function drawIntroDoor(){
+  cx.fillStyle = "#0c0a14";
+  cx.fillRect(800, 60, 160, GROUND-60);
+  cx.fillStyle = "#1a1426";
+  cx.fillRect(810, 70, 140, GROUND-70);
+  const pulse = .5+.5*Math.sin(tick/25);
+  cx.fillStyle = `rgba(200,40,60,${.5+.4*pulse})`;
+  cx.fillRect(878, 70, 4, GROUND-70);
+  cx.fillStyle = `rgba(255,80,80,${.35+.3*pulse})`;
+  [100,150,200,250].forEach(y=>{ cx.fillRect(836,y,12,12); cx.fillRect(912,y,12,12); });
+}
+
+function drawSprite(spr, d, scale, mirror=false){
+  const w = spr.width*scale, h = spr.height*scale;
+  const bob = d.dead ? 0 : Math.sin(tick/22 + (mirror?3:0)) * 3;
+  // soft ground shadow
+  cx.save();
+  cx.fillStyle = "rgba(0,0,0,.45)";
+  cx.beginPath();
+  cx.ellipse(d.x, GROUND+8, w/2.4, 9, 0, 0, 7);
+  cx.fill();
+  cx.restore();
+
+  cx.save();
+  cx.translate(d.x, GROUND + bob);
+  if(d.dead){ cx.translate(0,-14); cx.rotate(mirror ? -Math.PI/2 : Math.PI/2); cx.globalAlpha=.65; }
+  if(mirror) cx.scale(-1,1);
+  cx.imageSmoothingEnabled = false;
+  cx.drawImage(spr, -w/2, -h, w, h);
+  if(d.flash > 0){
+    cx.globalCompositeOperation = "source-atop";
+    cx.globalAlpha = Math.min(1, d.flash/8);
+    cx.fillStyle = d.flashColor || "#ffffff";
+    cx.fillRect(-w/2, -h, w, h);
+  }
+  cx.restore();
+}
+
+function render(){
+  tick++;
+  drawBackdrop();
+  if(phase === "intro") drawIntroDoor();
+
+  drawSprite(MAGE, mageDraw, MAGE_SCALE, false);
+  if(phase !== "intro") drawSprite(KNIGHT, knightDraw, KNIGHT_SCALE, true);
+
+  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p=>{
+    p.x += p.vx; p.y += p.vy; p.vy += .12; p.life--;
+    cx.globalAlpha = clamp(p.life/30, 0, 1);
+    cx.fillStyle = p.color;
+    cx.fillRect(p.x, p.y, p.size, p.size);
+    cx.globalAlpha = 1;
+  });
+
+  if(mageDraw.flash > 0) mageDraw.flash--;
+  if(knightDraw.flash > 0) knightDraw.flash--;
+
+  if(flashScreen){
+    cx.fillStyle = flashScreen.color;
+    cx.globalAlpha = flashScreen.alpha;
+    cx.fillRect(0,0,W,H);
+    cx.globalAlpha = 1;
+    flashScreen.alpha -= .03;
+    if(flashScreen.alpha <= 0) flashScreen = null;
+  }
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+/* ---------------- intro sequence ---------------- */
+const dlgBox = document.getElementById("dialogue");
+const dlgSpeaker = document.getElementById("dlg-speaker");
+const dlgText = document.getElementById("dlg-text");
+const turnBanner = document.getElementById("turn-banner");
+
+function setBanner(text, enemy){
+  if(text === null){ turnBanner.style.display = "none"; return; }
+  turnBanner.style.display = "block";
+  turnBanner.textContent = text;
+  turnBanner.classList.toggle("enemy", !!enemy);
+}
+
+const INTRO = [
+  ["TRISTAN", "The Obsidian Gate... So this is where the trail of ash ends."],
+  ["TRISTAN", "Beyond this door waits Death's Knight — the hollow armor that snuffed out the Eternal Flame."],
+  ["TRISTAN", "Every ember I have ever kindled has led me to these final steps."],
+  ["TRISTAN", "Phoenix... lend me your fire one last time."],
+  ["???", "...Come in, little spark. Let me show you how every flame ends."],
+];
+let introIdx = 0;
+let introBusy = false;
+
+async function advanceIntro(){
+  if(introBusy || phase !== "intro") return;
+  introBusy = true;
+  sfx.menu();
+  introIdx++;
+  if(introIdx >= INTRO.length){
+    dlgBox.style.display = "none";
+    sfx.bigHit();
+    flashScreen = {color:"#ff3a10", alpha:.85};
+    document.getElementById("scene-wrap").classList.add("shake-big");
+    await sleep(700);
+    document.getElementById("scene-wrap").classList.remove("shake-big");
+    startBattle();
+    return;
+  }
+  const target = mageDraw.x + 55;
+  while(mageDraw.x < target){ mageDraw.x += 2.2; await sleep(16); }
+  showIntroLine();
+  introBusy = false;
+}
+function showIntroLine(){
+  dlgSpeaker.textContent = INTRO[introIdx][0];
+  dlgText.textContent = INTRO[introIdx][1];
+  dlgBox.style.display = "block";
+}
+dlgBox.addEventListener("click", advanceIntro);
+window.addEventListener("keydown", e=>{ if(phase==="intro") advanceIntro(); });
+mageDraw.x = 130;
+showIntroLine();
+
+/* ============================================================
+   BATTLE — strictly turn-based. The game waits forever for
+   your command; the knight only acts after you do.
+   ============================================================ */
+const player = {
+  name:"Tristan",
+  hpMax:9999, hp:9999,
+  mpMax:999,  mp:999,
+  limit:30,            // head start so the demo shows the gauge working
+  ward:0,              // turns of Blazing Ward (-50% dmg taken)
+  curse:0,             // turns of Curse of Despair (-30% dmg dealt)
+  autoLife:false,
+};
+const boss = {
+  name:"Death's Knight",
+  hpMax:58000, hp:58000,
+  charge:0,            // turns of Infernal Charge (+50% dmg dealt)
+  ward:0,              // turns of Umbral Ward (-40% dmg taken)
+  burn:0, burnTurns:0, // Ignite DoT
+  oblivionCD:0,
+};
+let busy = true; // locked until battle starts
+
+/* ----- Tristan's ten abilities ----- */
+const ABILITIES = [
+  {name:"Fire",          mp:8,  desc:"480–680 fire dmg",
+    act: async()=> castFire("Fire", rnd(480,680), 10)},
+  {name:"Fira",          mp:22, desc:"1000–1350 fire dmg",
+    act: async()=> castFire("Fira", rnd(1000,1350), 16)},
+  {name:"Firaga",        mp:48, desc:"1900–2450 fire dmg",
+    act: async()=> castFire("Firaga", rnd(1900,2450), 26)},
+  {name:"Flare",         mp:90, desc:"3200–3950 fire dmg",
+    act: async()=> castFire("Flare", rnd(3200,3950), 40, true)},
+  {name:"Ember Blade",   mp:0,  desc:"750–1050 dmg, melee",
+    act: async()=> emberBlade()},
+  {name:"Ignite",        mp:30, desc:"Burn: 450 dmg / 4 turns",
+    act: async()=> ignite()},
+  {name:"Cinder Storm",  mp:64, desc:"4 hits × 380–560",
+    act: async()=> cinderStorm()},
+  {name:"Healing Flame", mp:40, desc:"Restore 1800–2400 HP",
+    act: async()=> healingFlame()},
+  {name:"Blazing Ward",  mp:36, desc:"−50% dmg taken, 3 turns",
+    act: async()=> blazingWard()},
+  {name:"Soul Ember",    mp:0,  desc:"Restore 140–200 MP",
+    act: async()=> soulEmber()},
+];
+
+/* ---------------- UI plumbing ---------------- */
+const ui = {
+  battle: document.getElementById("battle-ui"),
+  log: document.getElementById("log"),
+  abilities: document.getElementById("abilities"),
+  hpF: document.getElementById("hp-fill"), hpT: document.getElementById("hp-txt"),
+  mpF: document.getElementById("mp-fill"), mpT: document.getElementById("mp-txt"),
+  liF: document.getElementById("limit-fill"), liT: document.getElementById("limit-txt"),
+  bhF: document.getElementById("boss-hp-fill"), bhT: document.getElementById("boss-hp-txt"),
+  statuses: document.getElementById("statuses"),
+  overlay: document.getElementById("overlay"),
+  overlayTitle: document.getElementById("overlay-title"),
+  overlayText: document.getElementById("overlay-text"),
+  overlayBtn: document.getElementById("overlay-btn"),
+};
+
+function log(msg, cls="sys"){
+  const d = document.createElement("div");
+  d.className = cls;
+  d.innerHTML = msg;
+  ui.log.appendChild(d);
+  ui.log.scrollTop = ui.log.scrollHeight;
+}
+
+function popup(text, color, who){ // who: "boss" | "player"
+  const wrap = document.getElementById("scene-wrap");
+  const d = document.createElement("div");
+  d.className = "popup";
+  d.textContent = text;
+  d.style.color = color;
+  const xPct = (who==="boss" ? knightDraw.x : mageDraw.x) / W * 100;
+  const yPct = 38 + Math.random()*10;
+  d.style.left = xPct + "%";
+  d.style.top = yPct + "%";
+  wrap.appendChild(d);
+  setTimeout(()=>d.remove(), 1100);
+}
+
+function refresh(){
+  ui.hpF.style.width = (player.hp/player.hpMax*100)+"%";
+  ui.hpF.className = "fill" + (player.hp<player.hpMax*.2 ? " crit" : player.hp<player.hpMax*.5 ? " low" : "");
+  ui.hpT.textContent = `${player.hp} / ${player.hpMax}`;
+  ui.mpF.style.width = (player.mp/player.mpMax*100)+"%";
+  ui.mpT.textContent = `${player.mp} / ${player.mpMax}`;
+  ui.liF.style.width = clamp(player.limit,0,100)+"%";
+  ui.liT.textContent = player.limit>=100 ? "READY!" : Math.floor(player.limit)+"%";
+  ui.bhF.style.width = (boss.hp/boss.hpMax*100)+"%";
+  ui.bhT.textContent = `${boss.hp} / ${boss.hpMax}`;
+
+  ui.statuses.innerHTML = "";
+  const badge = (txt, cls)=>{ const b=document.createElement("span"); b.className="badge "+cls; b.textContent=txt; ui.statuses.appendChild(b); };
+  if(player.autoLife) badge("PHOENIX BLESSING ♦ auto-life", "gold");
+  if(player.ward>0)   badge(`BLAZING WARD ${player.ward}`, "good");
+  if(player.curse>0)  badge(`CURSED ${player.curse}`, "bad");
+  if(boss.charge>0)   badge(`FOE: CHARGED ${boss.charge}`, "bad");
+  if(boss.ward>0)     badge(`FOE: UMBRAL WARD ${boss.ward}`, "bad");
+  if(boss.burnTurns>0)badge(`FOE: BURNING ${boss.burnTurns}`, "good");
+
+  [...ui.abilities.querySelectorAll(".ab:not(#limit-btn)")].forEach((btn,i)=>{
+    btn.disabled = busy || player.mp < ABILITIES[i].mp;
+  });
+  const lb = document.getElementById("limit-btn");
+  if(lb){
+    const ready = player.limit >= 100 && !busy;
+    lb.classList.toggle("ready", player.limit >= 100);
+    lb.disabled = !ready;
+    lb.innerHTML = player.limit >= 100 ? "✦ LIMIT — PHOENIX INFERNO ✦" : "LIMIT — PHOENIX INFERNO";
+  }
+}
+
+function buildMenu(){
+  ui.abilities.innerHTML = "";
+  ABILITIES.forEach((ab,i)=>{
+    const b = document.createElement("button");
+    b.className = "ab";
+    b.innerHTML = `<span class="ab-name">${ab.name} <small>${ab.mp} MP</small></span><span class="ab-desc">${ab.desc}</span>`;
+    b.title = ab.desc;
+    b.onclick = ()=> playerTurn(ab);
+    ui.abilities.appendChild(b);
+  });
+  const lb = document.createElement("button");
+  lb.className = "ab"; lb.id = "limit-btn";
+  lb.onclick = ()=> playerTurn({name:"Phoenix Inferno", mp:0, limit:true, act: phoenixInferno});
+  ui.abilities.appendChild(lb);
+}
+
+/* ---------------- combat helpers ---------------- */
+function gainLimit(n){
+  if(player.limit < 100){
+    player.limit = clamp(player.limit + n, 0, 100);
+    if(player.limit >= 100) log("⚡ The limit gauge blazes — <b>PHOENIX INFERNO</b> is ready!", "you");
+  }
+}
+
+async function dealToBoss(amount, opts={}){
+  let dmg = amount;
+  if(player.curse > 0) dmg = Math.floor(dmg * 0.7);
+  if(boss.ward > 0 && !opts.pierce) dmg = Math.floor(dmg * 0.6);
+  dmg = Math.max(1, dmg);
+  boss.hp = clamp(boss.hp - dmg, 0, boss.hpMax);
+  knightDraw.flash = 8; knightDraw.flashColor = opts.flashColor || "#ffffff";
+  burst(knightDraw.x, GROUND-140, opts.particles ?? 16, {colors:opts.colors});
+  popup(dmg.toLocaleString(), opts.popColor || "#ffd24a", "boss");
+  (opts.big ? sfx.bigHit : sfx.hit)();
+  if(opts.big) document.getElementById("scene-wrap").classList.add("shake");
+  setTimeout(()=>document.getElementById("scene-wrap").classList.remove("shake"), 400);
+  gainLimit(dmg * 0.0032);
+  refresh();
+  return dmg;
+}
+
+async function hurtPlayer(amount, label){
+  let dmg = amount;
+  if(player.ward > 0) dmg = Math.floor(dmg * 0.5);
+  if(boss.charge > 0) dmg = Math.floor(dmg * 1.5);
+  dmg = Math.max(1, dmg);
+  player.hp = clamp(player.hp - dmg, 0, player.hpMax);
+  mageDraw.flash = 8; mageDraw.flashColor = "#ff4040";
+  popup(dmg.toLocaleString(), "#ff7a6a", "player");
+  sfx.hit();
+  document.getElementById("scene-wrap").classList.add("shake");
+  setTimeout(()=>document.getElementById("scene-wrap").classList.remove("shake"), 400);
+  gainLimit(dmg * 0.011);
+  refresh();
+  return dmg;
+}
+
+async function lunge(d, dist){
+  const start = d.x;
+  for(let i=0;i<6;i++){ d.x += dist/6; await sleep(20); }
+  await sleep(80);
+  for(let i=0;i<6;i++){ d.x -= dist/6; await sleep(20); }
+  d.x = start;
+}
+
+/* ---------------- player ability implementations ---------------- */
+async function castFire(name, dmg, particles, big=false){
+  log(`Tristan casts <b>${name}</b>!`, "you");
+  sfx.cast();
+  burst(mageDraw.x+40, GROUND-140, 10, {vy:2});
+  await sleep(350);
+  if(big){ flashScreen = {color:"#ff5a1a", alpha:.5}; }
+  await dealToBoss(dmg, {particles: particles+10, big, popColor:"#ffae34"});
+}
+
+async function emberBlade(){
+  log(`Tristan strikes with <b>Ember Blade</b>!`, "you");
+  sfx.cast();
+  await lunge(mageDraw, 300);
+  await dealToBoss(rnd(750,1050), {particles:12});
+}
+
+async function ignite(){
+  log(`Tristan casts <b>Ignite</b> — Death's Knight is wreathed in clinging flame!`, "you");
+  sfx.cast();
+  await sleep(300);
+  boss.burn = 450; boss.burnTurns = 4;
+  knightDraw.flash = 8; knightDraw.flashColor = "#ff7a18";
+  burst(knightDraw.x, GROUND-140, 22, {colors:["#ff7a18","#ff3a10"]});
+  popup("BURNING", "#ff7a18", "boss");
+  refresh();
+}
+
+async function cinderStorm(){
+  log(`Tristan conjures a <b>Cinder Storm</b>!`, "you");
+  sfx.cast();
+  await sleep(250);
+  for(let i=0;i<4;i++){
+    await dealToBoss(rnd(380,560), {particles:10});
+    await sleep(220);
+    if(boss.hp<=0) break;
+  }
+}
+
+async function healingFlame(){
+  log(`Tristan bathes in a <b>Healing Flame</b>...`, "you");
+  sfx.heal();
+  const amt = rnd(1800,2400);
+  player.hp = clamp(player.hp + amt, 0, player.hpMax);
+  mageDraw.flash = 10; mageDraw.flashColor = "#ffd24a";
+  burst(mageDraw.x, GROUND-100, 24, {colors:["#ffd24a","#7ce0a2","#ff9a3a"], vy:5});
+  popup("+"+amt.toLocaleString(), "#5cdf8a", "player");
+  log(`The gentle fire restores <b>${amt}</b> HP.`, "heal");
+  await sleep(500);
+  refresh();
+}
+
+async function blazingWard(){
+  log(`Tristan raises a <b>Blazing Ward</b> — damage taken halved for 3 turns!`, "you");
+  sfx.heal();
+  player.ward = 3;
+  mageDraw.flash = 10; mageDraw.flashColor = "#ff9a3a";
+  burst(mageDraw.x, GROUND-100, 18, {colors:["#ff9a3a","#ffd24a"]});
+  await sleep(450);
+  refresh();
+}
+
+async function soulEmber(){
+  const amt = rnd(140,200);
+  player.mp = clamp(player.mp + amt, 0, player.mpMax);
+  log(`Tristan draws a <b>Soul Ember</b> from the torchfire — <b>${amt}</b> MP restored.`, "heal");
+  sfx.heal();
+  burst(mageDraw.x, GROUND-120, 14, {colors:["#4ea8ff","#8ec6ff","#ffd24a"], vy:5});
+  popup("+"+amt+" MP", "#8ec6ff", "player");
+  await sleep(450);
+  refresh();
+}
+
+/* ---------------- LIMIT: Phoenix Inferno ---------------- */
+async function phoenixInferno(){
+  player.limit = 0;
+  log(`🔥🔥🔥 <b>LIMIT BREAK — PHOENIX INFERNO!</b> 🔥🔥🔥`, "you");
+  sfx.limit();
+  flashScreen = {color:"#ff3a10", alpha:.9};
+  document.getElementById("scene-wrap").classList.add("shake-big");
+  for(let i=0;i<5;i++){
+    burst(rnd(100,860), rnd(60,340), 26, {colors:["#ff7a18","#ffd24a","#ff3a10","#fff2c0"], vy:7, vx:7});
+    await sleep(180);
+  }
+  document.getElementById("scene-wrap").classList.remove("shake-big");
+  for(let i=0;i<3;i++){
+    await dealToBoss(3333, {big:true, pierce:true, particles:34, popColor:"#ff5a2a",
+                            colors:["#ff7a18","#ffd24a","#fff2c0"]});
+    await sleep(380);
+  }
+  log(`The phoenix's talons rake Death's Knight for <b>9,999</b> fire damage!`, "you");
+  player.hp = player.hpMax;
+  popup("FULLY RESTORED", "#5cdf8a", "player");
+  sfx.heal();
+  burst(mageDraw.x, GROUND-100, 30, {colors:["#ffd24a","#5cdf8a","#fff2c0"], vy:6});
+  log(`Tristan is engulfed in rebirth-fire — <b>HP fully restored!</b>`, "heal");
+  await sleep(500);
+  player.autoLife = true;
+  popup("PHOENIX BLESSING", "#ffd9a0", "player");
+  log(`A golden feather settles on Tristan's shoulder... <b>Phoenix Blessing</b> granted (auto-life).`, "heal");
+  refresh();
+}
+
+/* ---------------- the knight's ten abilities ---------------- */
+const BOSS_MOVES = [
+  { name:"Hellblade Arc", weight:18,
+    act: async()=>{ log(`Death's Knight sweeps his greatsword in a <b>Hellblade Arc</b>!`, "foe");
+      await lunge(knightDraw, -300); await hurtPlayer(rnd(700,1000)); }},
+  { name:"Doom Cleave", weight:13,
+    act: async()=>{ log(`Death's Knight raises his blade for a <b>Doom Cleave</b>!`, "foe");
+      await sleep(400); await lunge(knightDraw, -300); await hurtPlayer(rnd(1200,1600)); }},
+  { name:"Abyssal Flame", weight:13,
+    act: async()=>{ log(`Death's Knight breathes <b>Abyssal Flame</b> — fire that devours light!`, "foe");
+      burst(mageDraw.x, GROUND-100, 22, {colors:["#7e22ce","#3a0a5c","#ff3030"]});
+      await sleep(350); await hurtPlayer(rnd(900,1300)); }},
+  { name:"Soul Drain", weight:10, cond:()=>boss.hp < boss.hpMax*.7,
+    act: async()=>{ log(`Death's Knight casts <b>Soul Drain</b>!`, "foe");
+      await sleep(300);
+      const d = await hurtPlayer(rnd(600,900));
+      const heal = d*2;
+      boss.hp = clamp(boss.hp+heal, 0, boss.hpMax);
+      popup("+"+heal.toLocaleString(), "#c84aff", "boss");
+      log(`Death's Knight siphons your soulfire and recovers <b>${heal.toLocaleString()}</b> HP.`, "foe");
+      refresh(); }},
+  { name:"Crimson Nova", weight:9,
+    act: async()=>{ log(`The hall ignites — <b>Crimson Nova</b>!`, "foe");
+      flashScreen = {color:"#c8103a", alpha:.6};
+      burst(mageDraw.x, GROUND-100, 30, {colors:["#c8103a","#ff3030"]});
+      await sleep(400); await hurtPlayer(rnd(1500,2000)); }},
+  { name:"Curse of Despair", weight:7, cond:()=>player.curse===0,
+    act: async()=>{ log(`Death's Knight utters a <b>Curse of Despair</b> — your damage is reduced by 30% for 3 turns!`, "foe");
+      player.curse = 3;
+      mageDraw.flash = 10; mageDraw.flashColor = "#7e22ce";
+      popup("CURSED", "#c84aff", "player");
+      await sleep(500); refresh(); }},
+  { name:"Infernal Charge", weight:7, cond:()=>boss.charge===0,
+    act: async()=>{ log(`Death's Knight roars — <b>Infernal Charge</b>! His next blows will hit 50% harder!`, "foe");
+      boss.charge = 3;
+      knightDraw.flash = 10; knightDraw.flashColor = "#ff3030";
+      burst(knightDraw.x, GROUND-150, 20, {colors:["#ff3030","#7e22ce"]});
+      await sleep(500); refresh(); }},
+  { name:"Umbral Ward", weight:6, cond:()=>boss.ward===0 && boss.hp < boss.hpMax*.8,
+    act: async()=>{ log(`Shadows congeal around Death's Knight — <b>Umbral Ward</b>! He takes 40% less damage for 3 turns.`, "foe");
+      boss.ward = 3;
+      knightDraw.flash = 10; knightDraw.flashColor = "#3a0a5c";
+      await sleep(500); refresh(); }},
+  { name:"Shadow Spikes", weight:10,
+    act: async()=>{ log(`<b>Shadow Spikes</b> erupt from the floor!`, "foe");
+      for(let i=0;i<3;i++){
+        burst(mageDraw.x+rnd(-30,30), GROUND-40, 10, {colors:["#3a0a5c","#7e22ce"]});
+        await hurtPlayer(rnd(350,550));
+        await sleep(250);
+        if(player.hp<=0 && !player.autoLife) break;
+      } }},
+  { name:"Oblivion's Edge", weight:0, // chosen by special logic below
+    act: async()=>{ log(`The knight's blade splits the dark itself — <b>OBLIVION'S EDGE!</b>`, "foe");
+      flashScreen = {color:"#1a0030", alpha:.85};
+      await sleep(600);
+      await lunge(knightDraw, -320);
+      sfx.bigHit();
+      await hurtPlayer(rnd(3000,4200));
+      boss.oblivionCD = 3; }},
+];
+
+function pickBossMove(){
+  if(boss.hp < boss.hpMax*.3 && boss.oblivionCD === 0 && Math.random() < .45){
+    return BOSS_MOVES[9];
+  }
+  const pool = BOSS_MOVES.filter(m => m.weight > 0 && (!m.cond || m.cond()));
+  const total = pool.reduce((s,m)=>s+m.weight,0);
+  let r = Math.random()*total;
+  for(const m of pool){ r -= m.weight; if(r <= 0) return m; }
+  return pool[0];
+}
+
+/* ---------------- turn flow (strictly alternating) ---------------- */
+let turnNo = 0;
+
+async function playerTurn(ability){
+  if(busy) return;
+  if(!ability.limit && player.mp < ability.mp) return;
+  busy = true; refresh();
+  setBanner("RESOLVING…", false);
+  turnNo++;
+  log(`— Turn ${turnNo} —`, "turn-sep");
+  player.mp -= ability.mp || 0;
+  refresh();
+  await ability.act();
+
+  if(boss.hp <= 0){ await victory(); return; }
+
+  await sleep(600);
+  setBanner("ENEMY TURN", true);
+  if(boss.burnTurns > 0){
+    boss.burnTurns--;
+    log(`Death's Knight burns for <b>${boss.burn}</b> damage! (${boss.burnTurns} turns left)`, "you");
+    await dealToBoss(boss.burn, {pierce:true, particles:12, popColor:"#ff7a18"});
+    if(boss.hp <= 0){ await victory(); return; }
+    await sleep(400);
+  }
+
+  const move = pickBossMove();
+  await move.act();
+
+  if(player.hp <= 0){
+    if(player.autoLife){
+      player.autoLife = false;
+      await sleep(500);
+      log(`Tristan falls... but the <b>Phoenix Blessing</b> ignites!`, "heal");
+      sfx.rez();
+      flashScreen = {color:"#ffd24a", alpha:.8};
+      burst(mageDraw.x, GROUND-100, 40, {colors:["#ffd24a","#fff2c0","#ff7a18"], vy:8, vx:8});
+      player.hp = Math.floor(player.hpMax/2);
+      popup("REBORN!", "#ffd9a0", "player");
+      log(`<b>Reborn from the ashes</b> with ${player.hp.toLocaleString()} HP!`, "heal");
+      refresh();
+    } else {
+      await defeat(); return;
+    }
+  }
+
+  if(player.ward>0) player.ward--;
+  if(player.curse>0) player.curse--;
+  if(boss.charge>0) boss.charge--;
+  if(boss.ward>0) boss.ward--;
+  if(boss.oblivionCD>0) boss.oblivionCD--;
+
+  busy = false;
+  setBanner("YOUR TURN — choose an ability", false);
+  refresh();
+}
+
+/* ---------------- start / end ---------------- */
+function startBattle(){
+  phase = "battle";
+  mageDraw.x = mageDraw.baseX;
+  ui.battle.style.display = "grid";
+  buildMenu();
+  log(`The Obsidian Gate grinds open. <b>Death's Knight</b> rises from his throne of cinders.`, "sys");
+  log(`DEATH'S KNIGHT: <i>"Burn for me, little spark."</i>`, "foe");
+  log(`— The final battle begins! —`, "turn-sep");
+  busy = false;
+  setBanner("YOUR TURN — choose an ability", false);
+  refresh();
+}
+
+async function victory(){
+  busy = true;
+  refresh();
+  setBanner(null);
+  knightDraw.dead = true;
+  sfx.death();
+  log(`Death's Knight staggers... the hollow armor cracks, spilling dying embers.`, "sys");
+  log(`DEATH'S KNIGHT: <i>"So... that is what... warmth was..."</i>`, "foe");
+  burst(knightDraw.x, GROUND-120, 60, {colors:["#7e22ce","#3a0a5c","#ff3030"], vy:6, vx:8});
+  await sleep(1800);
+  phase = "done";
+  ui.overlayTitle.textContent = "VICTORY";
+  ui.overlayTitle.style.color = "#ffd24a";
+  ui.overlayText.textContent = "The hollow armor crumbles to ash, and somewhere far above, the Eternal Flame flickers back to life. Tristan turns from the empty throne — there are colder places still that need a spark.";
+  ui.overlay.style.display = "flex";
+}
+
+async function defeat(){
+  busy = true;
+  refresh();
+  setBanner(null);
+  mageDraw.dead = true;
+  sfx.death();
+  log(`Tristan falls, and the last ember gutters out...`, "sys");
+  await sleep(1600);
+  phase = "done";
+  ui.overlayTitle.textContent = "THE FLAME DIES";
+  ui.overlayTitle.style.color = "#ff6a6a";
+  ui.overlayText.textContent = "Darkness takes the hall. But ash remembers fire — try again.";
+  ui.overlay.style.display = "flex";
+}
+
+ui.overlayBtn.onclick = ()=>{
+  ui.overlay.style.display = "none";
+  Object.assign(player, {hp:9999, mp:999, limit:30, ward:0, curse:0, autoLife:false});
+  Object.assign(boss, {hp:boss.hpMax, charge:0, ward:0, burn:0, burnTurns:0, oblivionCD:0});
+  mageDraw.dead = false; knightDraw.dead = false;
+  mageDraw.x = mageDraw.baseX; knightDraw.x = knightDraw.baseX;
+  particles = [];
+  turnNo = 0;
+  ui.log.innerHTML = "";
+  startBattle();
+};
+
+refresh();
+</script>
+</body>
+</html>
