@@ -6,7 +6,7 @@
 <title>Emberfall — Final Steps</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
 <style>
   :root{
     --ui-bg:#101018;
@@ -17,8 +17,8 @@
     --mp:#4ea8ff;
     --limit:#ff8a1e;
     --accent:#ff5a2a;
-    --font-pixel:"Press Start 2P","Courier New",monospace;
-    --font-body:"VT323","Courier New",monospace;
+    --font-pixel:"EB Garamond",Georgia,serif;  /* display face — small caps, Octopath style */
+    --font-body:"EB Garamond",Georgia,serif;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{-webkit-text-size-adjust:100%;}
@@ -40,9 +40,11 @@
     text-align:center;
     font-family:var(--font-pixel);
     color:#caa;
-    font-size:13px;
+    font-size:21px;
+    font-weight:600;
+    font-variant:small-caps;
+    letter-spacing:5px;
     padding:8px 0;
-    text-transform:uppercase;
   }
   #scene-wrap{
     position:relative;
@@ -60,8 +62,10 @@
   #turn-banner{
     position:absolute;top:10px;left:50%;transform:translateX(-50%);
     font-family:var(--font-pixel);
-    font-size:11px;
-    padding:8px 16px;
+    font-size:16px;
+    font-weight:700;
+    font-variant:small-caps;
+    padding:6px 18px;
     border:2px solid var(--limit);
     border-radius:4px;
     background:rgba(10,8,16,.85);
@@ -75,8 +79,8 @@
   .popup{
     position:absolute;
     font-family:var(--font-body);
-    font-weight:bold;
-    font-size:34px;
+    font-weight:700;
+    font-size:30px;
     text-shadow:2px 2px 0 #000, -1px -1px 0 #000;
     pointer-events:none;
     animation:floatUp 1.1s ease-out forwards;
@@ -96,20 +100,23 @@
     border:2px solid var(--ui-border);
     border-radius:4px;
     padding:14px 20px 28px;
-    font-size:24px;
-    line-height:1.3;
+    font-size:20px;
+    line-height:1.45;
     cursor:pointer;
     display:none;
     min-height:120px;
   }
   #dialogue .speaker{
     font-family:var(--font-pixel);
-    font-size:12px;
+    font-size:17px;
+    font-weight:700;
+    font-variant:small-caps;
+    letter-spacing:2px;
     color:var(--limit);
   }
   #dialogue .hint{
     position:absolute;right:14px;bottom:6px;
-    font-size:16px;color:#888;
+    font-size:14px;font-style:italic;color:#888;
     animation:blink 1.2s infinite;
   }
   @keyframes blink{50%{opacity:.2;}}
@@ -123,14 +130,16 @@
   }
   #overlay h1{
     font-family:var(--font-pixel);
-    font-size:34px;letter-spacing:4px;margin-bottom:18px;
+    font-variant:small-caps;
+    font-size:42px;letter-spacing:8px;margin-bottom:18px;
   }
-  #overlay p{color:#ccc;margin-bottom:26px;max-width:70%;line-height:1.3;font-size:24px;}
+  #overlay p{color:#ccc;margin-bottom:26px;max-width:70%;line-height:1.5;font-size:19px;}
   #overlay button{
-    font-family:var(--font-pixel);font-size:13px;
+    font-family:var(--font-pixel);font-size:17px;
+    font-weight:700;font-variant:small-caps;letter-spacing:2px;
     background:var(--ui-panel);color:var(--ui-text);
     border:2px solid var(--ui-border);border-radius:4px;
-    padding:14px 28px;cursor:pointer;
+    padding:12px 28px;cursor:pointer;
   }
   #overlay button:hover{border-color:var(--accent);color:var(--accent);}
   /* battle UI */
@@ -148,7 +157,7 @@
   }
   #log{
     height:248px;overflow-y:auto;
-    font-size:20px;line-height:1.25;
+    font-size:16.5px;line-height:1.5;
     scrollbar-width:thin;
   }
   #log .turn-sep{color:#666;}
@@ -159,7 +168,7 @@
   #abilities{
     display:grid;
     grid-template-columns:1fr 1fr;
-    grid-auto-rows:42px;
+    grid-auto-rows:46px;
     gap:5px;
   }
   .ab{
@@ -174,9 +183,9 @@
     text-align:left;
     line-height:1.05;
   }
-  .ab .ab-name{font-size:19px;font-weight:bold;}
-  .ab small{color:#8fb6ff;font-size:15px;}
-  .ab .ab-desc{color:#99a;font-size:14px;}
+  .ab .ab-name{font-size:16px;font-weight:700;font-variant:small-caps;letter-spacing:.5px;white-space:nowrap;}
+  .ab small{color:#8fb6ff;font-size:13px;font-variant:normal;letter-spacing:0;}
+  .ab .ab-desc{color:#99a;font-size:12.5px;}
   .ab:hover:not(:disabled){border-color:var(--accent);background:#2c2440;}
   .ab:disabled{opacity:.35;cursor:default;}
   #limit-btn{
@@ -186,7 +195,10 @@
     border:2px solid #6a3a14;
     color:#777;
     font-family:var(--font-pixel);
-    font-size:11px;
+    font-size:17px;
+    font-weight:700;
+    font-variant:small-caps;
+    letter-spacing:2px;
     align-items:center;text-align:center;justify-content:center;
   }
   #limit-btn.ready{
@@ -202,10 +214,11 @@
   /* stat bars */
   .stat-name{
     font-family:var(--font-pixel);
-    font-size:9px;margin-bottom:5px;
+    font-size:14px;font-weight:700;font-variant:small-caps;letter-spacing:1.5px;
+    margin-bottom:5px;
     display:flex;justify-content:space-between;align-items:baseline;
   }
-  .stat-name .val{font-family:var(--font-body);font-size:17px;}
+  .stat-name .val{font-family:var(--font-body);font-size:15px;font-variant:normal;letter-spacing:0;}
   .bar{
     height:16px;background:#0c0c14;border:1px solid #000;border-radius:2px;
     overflow:hidden;margin-bottom:9px;position:relative;
@@ -220,20 +233,22 @@
   #statuses{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;}
   .badge{
     font-family:var(--font-body);
-    font-size:15px;font-weight:bold;
+    font-size:12.5px;font-weight:700;
     border:1px solid;border-radius:3px;padding:1px 6px;
   }
   .badge.good{color:#7ce0a2;border-color:#2e6e46;}
   .badge.bad{color:#ff8a8a;border-color:#7a2e2e;}
   .badge.gold{color:#ffd9a0;border-color:#8a5a1e;}
   #boss-name{
-    font-family:var(--font-pixel);font-size:8px;color:#d9a0ff;
+    font-family:var(--font-pixel);font-size:13px;color:#d9a0ff;
+    font-weight:700;font-variant:small-caps;letter-spacing:1px;
     margin-bottom:5px;display:flex;justify-content:space-between;align-items:baseline;
   }
-  #boss-name .val{font-family:var(--font-body);font-size:16px;}
+  #boss-name .val{font-family:var(--font-body);font-size:14px;font-variant:normal;letter-spacing:0;}
   .section-label{
     font-family:var(--font-pixel);
-    font-size:8px;color:#778;margin:2px 0 8px;text-transform:uppercase;
+    font-size:14px;font-weight:600;font-variant:small-caps;letter-spacing:2.5px;
+    color:#778;margin:2px 0 8px;
   }
   /* screen shake */
   .shake{animation:shake .35s linear;}
@@ -261,19 +276,19 @@
       padding:4px 0 max(20px, env(safe-area-inset-bottom));
     }
     #game{width:100vw;}
-    #title-bar{font-size:9px;padding:6px 0;}
+    #title-bar{font-size:15px;letter-spacing:3px;padding:6px 0;}
     #scene-wrap{border-left:none;border-right:none;border-radius:0;}
-    #turn-banner{font-size:8px;padding:6px 10px;top:6px;}
+    #turn-banner{font-size:12px;padding:4px 12px;top:6px;}
     .popup{font-size:24px;}
     #dialogue{
-      font-size:19px;padding:10px 12px 24px;
+      font-size:17px;padding:10px 12px 24px;
       margin:6px 4px 0;min-height:96px;
     }
-    #dialogue .speaker{font-size:10px;}
-    #dialogue .hint{font-size:13px;}
-    #overlay h1{font-size:20px;letter-spacing:2px;}
-    #overlay p{font-size:18px;max-width:88%;}
-    #overlay button{font-size:11px;padding:12px 20px;}
+    #dialogue .speaker{font-size:14px;}
+    #dialogue .hint{font-size:12px;}
+    #overlay h1{font-size:28px;letter-spacing:4px;}
+    #overlay p{font-size:16px;max-width:88%;}
+    #overlay button{font-size:14px;padding:10px 20px;}
     /* stack the panels: stats first, then abilities, log last */
     #battle-ui{
       grid-template-columns:1fr;
@@ -283,13 +298,13 @@
     #panel-stats{order:1;}
     #panel-abilities{order:2;}
     #panel-log{order:3;}
-    #log{height:150px;font-size:18px;}
+    #log{height:150px;font-size:15px;}
     /* finger-sized buttons */
     #abilities{grid-auto-rows:52px;gap:6px;}
-    .ab .ab-name{font-size:18px;}
-    .ab small{font-size:14px;}
-    .ab .ab-desc{font-size:13px;}
-    #limit-btn{height:54px;font-size:10px;}
+    .ab .ab-name{font-size:15.5px;}
+    .ab small{font-size:12px;}
+    .ab .ab-desc{font-size:11.5px;}
+    #limit-btn{height:54px;font-size:15px;}
     .bar{height:18px;}
   }
 </style>
@@ -888,7 +903,7 @@ const ABILITIES = [
     act: async()=> emberBlade()},
   {name:"Ignite",        mp:30, spell:true,  desc:"Burn: 450 dmg / 4 turns",
     act: async()=> ignite()},
-  {name:"Cinder Storm",  mp:64, spell:true,  desc:"4 hits × 380–560",
+  {name:"Cinder Storm",  mp:128, spell:true, desc:"4 hits × 380–560",
     act: async()=> cinderStorm()},
   {name:"Healing Flame", mp:40, spell:true,  desc:"Restore 1800–2400 HP",
     act: async()=> healingFlame()},
@@ -1180,16 +1195,13 @@ async function phoenixInferno(){
   }
   log(`The phoenix's talons rake Death's Knight three times — <b>9,999</b> fire damage!`, "you");
 
-  // 5 — the firebird returns and breaks apart into healing embers
+  // 5 — the firebird returns and breaks apart into blessing embers (no heal)
   await flyTo(mageDraw.x, 110, 500);
   await flyTo(mageDraw.x, GROUND-150, 380);
   phoenix.active = false;
   sfx.heal();
   flashScreen = {color:"#ffd24a", alpha:.6};
-  burst(mageDraw.x, GROUND-130, 60, {colors:["#ffd24a","#fff2c0","#5cdf8a"], vy:7, vx:8});
-  player.hp = player.hpMax;
-  popup("FULLY RESTORED", "#5cdf8a", "player");
-  log(`Tristan is engulfed in rebirth-fire — <b>HP fully restored!</b>`, "heal");
+  burst(mageDraw.x, GROUND-130, 60, {colors:["#ffd24a","#fff2c0","#ff7a18"], vy:7, vx:8});
   await sleep(700);
   player.autoLife = true;
   popup("PHOENIX BLESSING", "#ffd9a0", "player");
